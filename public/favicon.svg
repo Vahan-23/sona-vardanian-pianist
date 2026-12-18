@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="8" fill="#111111"/>
+  <text x="32" y="38" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="22" fill="#F3EDE4" letter-spacing="1">SV</text>
+  <rect x="10" y="46" width="9" height="10" fill="#F3EDE4"/>
+  <rect x="21" y="46" width="9" height="10" fill="#F3EDE4"/>
+  <rect x="32" y="46" width="9" height="10" fill="#B3261E"/>
+  <rect x="43" y="46" width="9" height="10" fill="#F3EDE4"/>
+  <rect x="18" y="46" width="5" height="6" fill="#111111"/>
+  <rect x="39" y="46" width="5" height="6" fill="#111111"/>
+</svg>

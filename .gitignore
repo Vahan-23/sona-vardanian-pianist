@@ -145,6 +145,11 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 
+# Generated responsive images (npm run images)
+public/media/*
+!public/media/.gitkeep
+public/og.jpg
+
 # Astro generated types
 .astro/
 

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vahan-23.github.io/sona-vardanian-pianist/sitemap.xml
