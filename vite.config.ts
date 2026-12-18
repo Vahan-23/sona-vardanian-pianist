@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/sona-vardanian-pianist/',
+  base: process.env.VERCEL ? '/' : '/sona-vardanian-pianist/',
   plugins: [react(), tailwindcss()],
   build: {
     target: 'es2022',
