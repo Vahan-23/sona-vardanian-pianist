@@ -1,13 +1,62 @@
-import { useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { site, videos } from '../data/content'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
+import { startScroll, stopScroll } from '../lib/scroll'
 import { Eyebrow, Reveal } from './Reveal'
+
+function embedSrc(id: string) {
+  const origin = encodeURIComponent(window.location.origin)
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1&controls=1&fs=1&origin=${origin}`
+}
+
+function Frame({ id, title, caption }: { id: string; title: string; caption: string }) {
+  return (
+    <iframe
+      title={`${title} — ${caption}`}
+      src={embedSrc(id)}
+      width={1280}
+      height={720}
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+      className="absolute inset-0 h-full w-full border-0"
+    />
+  )
+}
 
 function Performance({ id, title, caption }: { id: string; title: string; caption: string }) {
   const [playing, setPlaying] = useState(false)
+  const [phone, setPhone] = useState(false)
   const [thumb, setThumb] = useState(`https://i.ytimg.com/vi/${id}/hq720.jpg`)
   const tilt = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
   const reduced = usePrefersReducedMotion()
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)')
+    const apply = () => setPhone(query.matches)
+    apply()
+    query.addEventListener('change', apply)
+    return () => query.removeEventListener('change', apply)
+  }, [])
+
+  useEffect(() => {
+    if (!playing || !phone) return
+    stopScroll()
+    const previous = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    closeRef.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPlaying(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      startScroll()
+      document.documentElement.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [phone, playing])
 
   const onMove = (event: MouseEvent<HTMLDivElement>) => {
     const el = tilt.current
@@ -23,25 +72,24 @@ function Performance({ id, title, caption }: { id: string; title: string; captio
     if (tilt.current) tilt.current.style.transform = ''
   }
 
+  const stage = playing && !phone
+
   return (
-    <article data-cursor="play" className="[perspective:1200px]">
+    <article className="md:[perspective:1200px]">
       <div
         ref={tilt}
         onMouseMove={onMove}
         onMouseLeave={onLeave}
         className="relative aspect-video overflow-hidden bg-ink shadow-[0_0_0_1px_rgba(200,169,106,0.25)] transition-shadow duration-500 hover:shadow-[0_24px_70px_rgba(179,38,30,0.38)]"
       >
-        {playing ? (
-          <iframe
-            title={`${title} — ${caption}`}
-            src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            className="absolute inset-0 h-full w-full"
-          />
+        {stage ? (
+          <div data-cursor="player" className="absolute inset-0">
+            <Frame id={id} title={title} caption={caption} />
+          </div>
         ) : (
           <button
             type="button"
+            data-cursor="play"
             className="absolute inset-0"
             onClick={() => setPlaying(true)}
             aria-label={`Play ${caption}: ${title}`}
@@ -65,6 +113,29 @@ function Performance({ id, title, caption }: { id: string; title: string; captio
           </button>
         )}
       </div>
+      {playing &&
+        phone &&
+        createPortal(
+          <div className="fixed inset-0 z-[90] flex flex-col bg-ink text-ivory" role="dialog" aria-modal="true" aria-label={caption}>
+            <div className="flex items-center justify-between gap-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+              <p className="font-serif text-2xl leading-tight">{caption}</p>
+              <button
+                ref={closeRef}
+                type="button"
+                className="shrink-0 px-3 py-2 text-[0.68rem] tracking-[0.2em] uppercase"
+                onClick={() => setPlaying(false)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex flex-1 items-center pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="relative aspect-video w-full">
+                <Frame id={id} title={title} caption={caption} />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
       <h3 className="mt-5 font-serif text-3xl font-medium">{caption}</h3>
       <p className="text-sm text-ivory/60">{title}</p>
     </article>

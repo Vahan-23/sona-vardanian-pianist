@@ -2,9 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 
 type Mode = 'off' | 'dot' | 'link' | 'play'
 
+function isPlayer(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest('iframe, [data-cursor="player"]'))
+}
+
 export function Cursor() {
   const dot = useRef<HTMLDivElement>(null)
+  const modeRef = useRef<Mode>('off')
   const [mode, setMode] = useState<Mode>('off')
+
+  const setCursor = (next: Mode) => {
+    if (modeRef.current === next) return
+    modeRef.current = next
+    setMode(next)
+  }
 
   useEffect(() => {
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
@@ -15,7 +26,7 @@ export function Cursor() {
     const sync = () => {
       enabled = fine.matches && !reduced.matches
       document.documentElement.classList.toggle('has-cursor', enabled)
-      setMode(enabled ? 'dot' : 'off')
+      setCursor(enabled ? 'dot' : 'off')
       if (!enabled) cancelAnimationFrame(frame)
     }
     sync()
@@ -31,6 +42,8 @@ export function Cursor() {
       if (dot.current) {
         dot.current.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`
       }
+      const hit = document.elementFromPoint(x, y)
+      if (isPlayer(hit)) setCursor('off')
       frame = requestAnimationFrame(tick)
     }
 
@@ -40,19 +53,24 @@ export function Cursor() {
       if (!enabled) return
       const target = event.target
       if (!(target instanceof Element)) return
-      if (target.closest('input, textarea, select')) {
-        setMode('off')
+      if (isPlayer(target) || target.closest('input, textarea, select')) {
+        setCursor('off')
         return
       }
       if (target.closest('[data-cursor="play"]')) {
-        setMode('play')
+        setCursor('play')
         return
       }
       if (target.closest('a, button, [data-cursor="link"]')) {
-        setMode('link')
+        setCursor('link')
         return
       }
-      setMode('dot')
+      setCursor('dot')
+    }
+
+    const onLeavePlayer = (event: MouseEvent) => {
+      if (!enabled) return
+      if (event.target instanceof HTMLIFrameElement || event.relatedTarget === null) setCursor('off')
     }
 
     if (enabled) frame = requestAnimationFrame(tick)
@@ -64,12 +82,14 @@ export function Cursor() {
     fine.addEventListener('change', onFine)
     reduced.addEventListener('change', onFine)
     window.addEventListener('mousemove', onMove, { passive: true })
+    window.addEventListener('mouseout', onLeavePlayer)
 
     return () => {
       cancelAnimationFrame(frame)
       fine.removeEventListener('change', onFine)
       reduced.removeEventListener('change', onFine)
       window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseout', onLeavePlayer)
       document.documentElement.classList.remove('has-cursor')
     }
   }, [])
